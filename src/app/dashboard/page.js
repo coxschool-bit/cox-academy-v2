@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { doc, getDoc, collection, getDocs, query, where } from 'firebase/firestore';
 import { signOut, onAuthStateChanged } from 'firebase/auth';
-import { db, auth } from '../../lib/firebase'; // Point directly to your firebase.js
+import { db, auth } from '../../lib/firebase'; // Point to your firebase.js
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
@@ -19,7 +19,7 @@ export default function DashboardPage() {
                 const uDoc = await getDoc(doc(db, 'users', user.uid));
                 if (uDoc.exists()) {
                     const uData = uDoc.data();
-                    // Smart Redirect: If user is a student, instantly route them to their dashboard!
+                    // Smart Redirect: If user is a student, route them out!
                     if (uData.role === 'STUDENT') {
                         router.push('/dashboard/student');
                         return;
@@ -28,10 +28,11 @@ export default function DashboardPage() {
                     if (uData.householdId) {
                         const hDoc = await getDoc(doc(db, 'households', uData.householdId));
                         if (hDoc.exists()) setHousehold(hDoc.data());
+
+                        const sQ = query(collection(db, 'users'), where('householdId', '==', uData.householdId), where('role', '==', 'STUDENT'));
+                        const sSnap = await getDocs(sQ);
+                        setStudents(sSnap.docs.map(d => ({ id: d.id, ...d.data() })));
                     }
-                    const sQuery = query(collection(db, 'users'), where('householdId', '==', uData.householdId), where('role', '==', 'STUDENT'));
-                    const sSnapshot = await getDocs(sQuery);
-                    setStudents(sSnapshot.docs.map(d => ({ id: d.id, ...d.data() })));
                 }
             } else {
                 router.push('/login');
@@ -43,7 +44,7 @@ export default function DashboardPage() {
 
     const handleLogout = async () => {
         await signOut(auth);
-        sessionStorage.removeItem('parent_unlocked'); // Clears Parent Portal PIN
+        sessionStorage.removeItem('parent_unlocked');
         router.push('/login');
     };
 
@@ -57,20 +58,21 @@ export default function DashboardPage() {
 
     return (
         <div className="min-h-screen bg-ivory p-6 md:p-12 space-y-8 font-sans">
-            {/* Header */}
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center border-b border-dusty-light/20 pb-6">
                 <div>
                     <h1 className="text-3xl font-black text-dusty-dark font-serif">{household?.name || 'Cox Academy'}</h1>
                     <p className="text-dusty-medium mt-1">Welcome back, {profile?.name}!</p>
                 </div>
-                <div className="flex space-x-3 mt-4 sm:mt-0">
+                <div className="flex space-x-3 mt-4 sm:mt-0 items-center">
+                    {profile?.isAdmin && (
+                        <Link href="/admin" className="px-4 py-2 border border-peach-medium hover:bg-peach-light text-peach-dark text-sm font-semibold rounded-xl transition">⚙️ Admin Console</Link>
+                    )}
                     <button onClick={handleLogout} className="px-4 py-2 border border-peach-medium hover:bg-peach-light text-peach-dark text-sm font-semibold rounded-xl transition">Log Out</button>
                     <Link href="/dashboard/parent" className="px-6 py-2.5 bg-dusty-medium hover:bg-dusty-dark text-white text-sm font-semibold rounded-xl shadow-sm transition">Open Parent Portal</Link>
                 </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                {/* Student Cards Grid */}
                 <div className="bg-ivory-pure p-6 rounded-2xl border border-dusty-light/20 shadow-sm space-y-4">
                     <h2 className="text-xl font-bold text-dusty-dark font-serif">Student Portals</h2>
                     {students.length === 0 ? (
@@ -86,13 +88,11 @@ export default function DashboardPage() {
                         </div>
                     )}
                 </div>
-
-                {/* Task Widget */}
                 <div className="bg-ivory-pure p-6 rounded-2xl border border-dusty-light/20 shadow-sm">
                     <h2 className="text-xl font-bold text-dusty-dark font-serif mb-4">Today's Tasks</h2>
                     <div className="flex flex-col items-center justify-center p-8 bg-ivory rounded-xl border border-dusty-light/10 text-center">
                         <span className="text-2xl mb-2">🎉</span>
-                        <p className="text-sm font-semibold text-dusty-medium font-sans">All caught up for today!</p>
+                        <p className="text-sm font-semibold text-dusty-medium">All caught up!</p>
                     </div>
                 </div>
             </div>

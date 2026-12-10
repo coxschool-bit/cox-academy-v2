@@ -1,8 +1,84 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+
+    // ===============================================================
+    // Assumed Storage Structure
+    // ===============================================================
+    //
+    // Path: /assignments/{householdId}/{fileName}
+    //   - Uploaded by: household PARENT via AssignmentBuilder
+    //   - Readable by: authenticated members of {householdId}
+    //   - Allowed types & size limits:
+    //       * application/pdf: > 0 bytes, <= 20 MiB
+    //       * video/mp4: > 0 bytes, <= 100 MiB
+    //   - Overwrites (update) denied; parents may create or delete.
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function callerUserPath() {
+      return /databases/(default)/documents/users/$(request.auth.uid);
+    }
+
+    function isMemberUserDoc(householdId, userDoc) {
+      return userDoc != null &&
+        userDoc.data.householdId is string &&
+        userDoc.data.householdId == householdId;
+    }
+
+    function isParentUserDoc(householdId, userDoc) {
+      return isMemberUserDoc(householdId, userDoc) &&
+        userDoc.data.role == 'PARENT';
+    }
+
+    function isHouseholdMember(householdId) {
+      return isAuthenticated() &&
+        householdId is string &&
+        householdId.size() > 0 &&
+        isMemberUserDoc(householdId, firestore.get(callerUserPath()));
+    }
+
+    function isHouseholdParent(householdId) {
+      return isAuthenticated() &&
+        householdId is string &&
+        householdId.size() > 0 &&
+        isParentUserDoc(householdId, firestore.get(callerUserPath()));
+    }
+
+    function isValidAssignmentMedia(res) {
+      return res != null &&
+        res.size > 0 &&
+        (
+          (res.contentType == 'application/pdf' && res.size <= 20 * 1024 * 1024) ||
+          (res.contentType == 'video/mp4' && res.size <= 100 * 1024 * 1024)
+        );
+    }
+
+    // ===============================================================
+    // Path Rules
+    // ===============================================================
+
+    match /assignments/{householdId}/{fileName} {
+      allow read: if isHouseholdMember(householdId);
+      allow create: if fileName.size() >= 1 &&
+        fileName.size() <= 200 &&
+        isHouseholdParent(householdId) &&
+        isValidAssignmentMedia(request.resource);
+      allow update: if false;
+      allow delete: if isHouseholdParent(householdId);
+    }
+
+    // Default deny all other paths
     match /{allPaths=**} {
-      allow read, write: if request.auth != null;
+      allow read, write: if false;
     }
   }
 }
