@@ -178,7 +178,7 @@ service cloud.firestore {
 
     function isValidAccountUserCreate(data) {
       return hasRequiredFields(['uid', 'name', 'email', 'role', 'householdId', 'createdAt']) &&
-        hasOnlyAllowedFields(['uid', 'name', 'email', 'role', 'householdId', 'createdAt']) &&
+        hasOnlyAllowedFields(['uid', 'name', 'email', 'role', 'householdId', 'createdAt', 'isAdmin']) &&
         uidUnchanged() &&
         data.uid == request.auth.uid &&
         validStringLength('name', 1, 100) &&
@@ -192,12 +192,13 @@ service cloud.firestore {
            data.householdId.size() <= 128 &&
            exists(/databases/$(database)/documents/households/$(data.householdId)))
         ) &&
+        (!('isAdmin' in data) || data.isAdmin == false) &&
         isValidDateString(data.createdAt);
     }
 
     function isValidAccountUserUpdate(data) {
       return hasRequiredFields(['uid', 'name', 'email', 'role', 'householdId', 'createdAt']) &&
-        hasOnlyAllowedFields(['uid', 'name', 'email', 'role', 'householdId', 'createdAt']) &&
+        hasOnlyAllowedFields(['uid', 'name', 'email', 'role', 'householdId', 'createdAt', 'isAdmin']) &&
         uidNotModified() &&
         validStringLength('name', 1, 100) &&
         isValidEmail(data.email) &&
@@ -208,11 +209,12 @@ service cloud.firestore {
 
     function isValidStudentProfile(data) {
       return hasRequiredFields(['name', 'role', 'gradeLevel', 'householdId']) &&
-        hasOnlyAllowedFields(['name', 'role', 'gradeLevel', 'householdId']) &&
+        hasOnlyAllowedFields(['name', 'role', 'gradeLevel', 'householdId', 'pin']) &&
         validStringLength('name', 1, 100) &&
         data.role == 'STUDENT' &&
         validStringLength('gradeLevel', 1, 30) &&
-        validStringLength('householdId', 1, 128);
+        validStringLength('householdId', 1, 128) &&
+        (data.pin == null || (data.pin is string && data.pin.size() == 4));
     }
 
     function isValidClass(data) {

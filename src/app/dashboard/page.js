@@ -19,17 +19,30 @@ export default function DashboardPage() {
                 const uDoc = await getDoc(doc(db, 'users', user.uid));
                 if (uDoc.exists()) {
                     const uData = uDoc.data();
+
+                    const userRole = uData?.role ?? 'PARENT';
+                    const householdId = uData?.householdId ?? null;
                     // Smart Redirect: If user is a student, route them out!
-                    if (uData.role === 'STUDENT') {
+                    if (userRole === 'STUDENT') {
                         router.push('/dashboard/student');
                         return;
                     }
+
+                    if (uData?.isAdmin === true) {
+                        router.push('/admin');
+                        return;
+                    }
+
                     setProfile(uData);
                     if (uData.householdId) {
-                        const hDoc = await getDoc(doc(db, 'households', uData.householdId));
+                        const hDoc = await getDoc(doc(db, 'households', householdId));
                         if (hDoc.exists()) setHousehold(hDoc.data());
 
-                        const sQ = query(collection(db, 'users'), where('householdId', '==', uData.householdId), where('role', '==', 'STUDENT'));
+                        const sQ = query(
+                            collection(db, 'users'),
+                            where('householdId', '==', householdId),
+                            where('role', '==', 'STUDENT')
+                        );
                         const sSnap = await getDocs(sQ);
                         setStudents(sSnap.docs.map(d => ({ id: d.id, ...d.data() })));
                     }
@@ -68,6 +81,11 @@ export default function DashboardPage() {
                         <Link href="/admin" className="px-4 py-2 border border-peach-medium hover:bg-peach-light text-peach-dark text-sm font-semibold rounded-xl transition">⚙️ Admin Console</Link>
                     )}
                     <button onClick={handleLogout} className="px-4 py-2 border border-peach-medium hover:bg-peach-light text-peach-dark text-sm font-semibold rounded-xl transition">Log Out</button>
+
+                    <Link href="/dashboard/parent?tab=settings" className="px-3.5 py-2 bg-ivory-pure border border-dusty-light/20 text-xl rounded-xl hover:bg-ivory transition shadow-sm">
+                        ⚙️
+                    </Link>
+
                     <Link href="/dashboard/parent" className="px-6 py-2.5 bg-dusty-medium hover:bg-dusty-dark text-white text-sm font-semibold rounded-xl shadow-sm transition">Open Parent Portal</Link>
                 </div>
             </div>

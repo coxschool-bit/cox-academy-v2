@@ -17,8 +17,12 @@ export default function AdminDashboard() {
         const unsubscribe = onAuthStateChanged(auth, async (user) => {
             if (user) {
                 const uDoc = await getDoc(doc(db, 'users', user.uid));
+
+                const uData = uDoc.data();
+                const isAdmin = uData?.isAdmin ?? false;
+
                 // 📍 Secure: Verify the logged-in user is an Admin via their boolean flag!
-                if (uDoc.exists() && uDoc.data().isAdmin === true) {
+                if (uDoc.exists() && isAdmin === true) {
                     setProfile(uDoc.data());
 
                     // Global platform queries (Bypasses householdId to count global records)
