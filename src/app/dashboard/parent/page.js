@@ -20,6 +20,8 @@ export default function ParentPortal() {
     const [newPin, setNewPin] = useState('');
     const [showCreateClass, setShowCreateClass] = useState(false);
     const [showAssignmentBuilder, setShowAssignmentBuilder] = useState(false);
+    const [selectedStudentForPin, setSelectedStudentForPin] = useState(null);
+    const [tempStudentPin, setTempStudentPin] = useState('');
 
     // Form States
     const [studentName, setStudentName] = useState('');
@@ -126,6 +128,16 @@ export default function ParentPortal() {
         }
     };
 
+    const handleUpdateStudentPin = async (e) => {
+        e.preventDefault();
+        const updatedPin = tempStudentPin.length === 4 ? tempStudentPin : null;
+        await updateDoc(doc(db, 'users', selectedStudentForPin.id), { pin: updatedPin });
+        setStudents(students.map(s => s.id === selectedStudentForPin.id ? { ...s, pin: updatedPin } : s));
+        setSelectedStudentForPin(null);
+        setTempStudentPin('');
+        alert('Student PIN saved!');
+    };
+
     if (!isUnlocked) {
         return (
             <div className="min-h-screen bg-ivory flex flex-col items-center justify-center p-6 text-center">
@@ -171,7 +183,7 @@ export default function ParentPortal() {
                 {activeMenu === 'Home' && (
                     <div className="bg-ivory-pure p-8 rounded-2xl border border-dusty-light/20 shadow-sm space-y-4">
                         <h3 className="text-xl font-bold text-dusty-dark font-serif">Parent Command Center</h3>
-                        <p className="text-gray-600 text-sm leading-relaxed font-sans">Use the sidebar to configure your homeschool [1].</p>
+                        <p className="text-gray-600 text-sm leading-relaxed font-sans font-semibold">Use the sidebar to configure your homeschool [1].</p>
                     </div>
                 )}
 
@@ -183,7 +195,10 @@ export default function ParentPortal() {
                                 <div className="space-y-3">
                                     {students.map(std => (
                                         <div key={std.id} className="p-4 bg-ivory rounded-xl flex justify-between items-center border border-dusty-light/10">
-                                            <span className="font-semibold text-gray-700">{std.name}</span>
+                                            <div className="space-y-1">
+                                                <span className="font-semibold text-gray-700 block">{std.name}</span>
+                                                <button onClick={() => { setSelectedStudentForPin(std); setTempStudentPin(std.pin || ''); }} className="text-xs text-dusty-medium hover:text-dusty-dark font-semibold">🔑 {std.pin ? 'Edit PIN' : 'Set PIN'}</button>
+                                            </div>
                                             <span className="text-xs bg-peach-light text-peach-dark px-3 py-1 rounded-full font-bold">{std.gradeLevel}</span>
                                         </div>
                                     ))}
@@ -345,6 +360,23 @@ export default function ParentPortal() {
                             </div>
                         </form>
                     </div>
+                </div>
+            )}
+
+            {/* 🚀 Dynamic Student PIN Management Modal Overlay */}
+            {selectedStudentForPin && (
+                <div className="fixed inset-0 bg-dusty-dark/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+                    <form onSubmit={handleUpdateStudentPin} className="bg-ivory-pure p-6 rounded-2xl border border-dusty-light/30 shadow-xl max-w-sm w-full text-center space-y-4 font-sans">
+                        <span className="text-4xl">🔐</span>
+                        <h3 className="text-lg font-bold text-dusty-dark font-serif">Set PIN for {selectedStudentForPin.name}</h3>
+                        <p className="text-sm text-gray-500">Configure a 4-digit Student PIN for this child's portal.</p>
+                        <input type="password" maxLength={4} placeholder="••••" value={tempStudentPin} onChange={(e) => setTempStudentPin(e.target.value)} className="w-full text-center text-2xl tracking-widest px-3 py-2 border border-dusty-light/30 bg-ivory rounded-lg focus:ring-dusty-medium" />
+                        <p className="text-xs text-peach-dark font-semibold">Leave blank to completely disable this student's PIN.</p>
+                        <div className="flex space-x-3">
+                            <button type="button" onClick={() => setSelectedStudentForPin(null)} className="w-1/2 py-2.5 border border-peach-medium hover:bg-peach-light text-peach-dark text-sm font-semibold rounded-lg transition">Cancel</button>
+                            <button type="submit" className="w-1/2 py-2.5 bg-dusty-medium hover:bg-dusty-dark text-white text-sm font-semibold rounded-lg transition">Save PIN</button>
+                        </div>
+                    </form>
                 </div>
             )}
         </div>
