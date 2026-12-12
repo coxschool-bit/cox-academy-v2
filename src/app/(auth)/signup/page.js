@@ -10,6 +10,7 @@ export default function SignupPage() {
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [role, setRole] = useState('PARENT'); // "PARENT" or "TEACHER"
     const [joinType, setJoinType] = useState('CREATE'); // 'CREATE' or 'JOIN'
     const [householdName, setHouseholdName] = useState('');
     const [householdCode, setHouseholdCode] = useState('');
@@ -22,36 +23,37 @@ export default function SignupPage() {
         setLoading(true);
         setError('');
         try {
-            let householdId = null;
-
-            if (joinType === 'CREATE') {
-                // 1. Create a brand-new Household (First user is automatically the manager/parent!)
-                const householdRef = await addDoc(collection(db, 'households'), {
-                    name: householdName,
-                    subscriptionTier: 'no_cost_trial',
-                    createdAt: new Date().toISOString()
-                });
-                householdId = householdRef.id;
-            } else {
-                // 2. Joining existing: Verify the Household Code actually exists in Firestore first!
-                const hDoc = await getDoc(doc(db, 'households', householdCode));
-                if (!hDoc.exists()) {
-                    throw new Error('Invalid Household Code! Please check with your household manager.');
-                }
-                householdId = hDoc.id;
-            }
-
-            // 3. Create user credentials in Firebase Auth (logs them in)
+            // 📍 1. Register User in Auth FIRST (this instantly logs them in!)
             const userCredential = await createUserWithEmailAndPassword(auth, email, password);
             const user = userCredential.user;
 
-            // 4. Create the User profile in Firestore (matches your strict rules exactly!)
+            let householdId = null;
+
+            // 📍 2. Now authenticated, creating the Household will succeed!
+            if (role === 'PARENT') {
+                if (joinType === 'CREATE') {
+                    const householdRef = await addDoc(collection(db, 'households'), {
+                        name: householdName,
+                        subscriptionTier: 'no_cost_trial',
+                        createdAt: new Date().toISOString()
+                    });
+                    householdId = householdRef.id;
+                } else {
+                    const hDoc = await getDoc(doc(db, 'households', householdCode));
+                    if (!hDoc.exists()) {
+                        throw new Error('Invalid Household Code! Please check with your household manager.');
+                    }
+                    householdId = hDoc.id;
+                }
+            }
+
+            // 3. Create profile document (saves custom Parent or Teacher role!)
             await setDoc(doc(db, 'users', user.uid), {
                 uid: user.uid,
-                name: name,
-                email: email,
-                role: role,
-                householdId: householdId, // Linked to the new or existing household ID!
+                name,
+                email,
+                role, // Dynamically saves "PARENT" or "TEACHER"!
+                householdId, // Linked for parents, null for teachers
                 createdAt: new Date().toISOString()
             });
 
@@ -67,34 +69,51 @@ export default function SignupPage() {
         <div className="space-y-6 font-sans">
             <div className="text-center">
                 <h2 className="text-2xl font-bold text-gray-900 font-serif">Create Account</h2>
-                <p className="text-sm text-gray-500 mt-1">Register your household portal</p>
+                <p className="text-sm text-gray-500 mt-1">Register your Cox Academy account</p>
             </div>
 
             {error && <div className="p-3 bg-peach-light text-peach-dark rounded-lg text-sm text-center">{error}</div>}
 
             <form onSubmit={handleSignup} className="space-y-4">
-                {/* Toggle Option */}
+                {/* Role Selector */}
                 <div>
-                    <label className="block text-sm font-semibold text-dusty-dark">Household Option</label>
+                    <label className="block text-sm font-semibold text-dusty-dark">I am registering as a...</label>
                     <select
-                        value={joinType}
-                        onChange={(e) => { setJoinType(e.target.value); setError(''); }}
+                        value={role}
+                        onChange={(e) => { setRole(e.target.value); setError(''); }}
                         className="mt-1 block w-full px-3 py-2 border border-dusty-light/30 bg-ivory rounded-lg text-sm bg-white focus:ring-dusty-medium"
                     >
-                        <option value="CREATE">Create a New Household / Academy</option>
-                        <option value="JOIN">Join an Existing Household / Academy</option>
+                        <option value="PARENT">Parent / Guardian</option>
+                        <option value="TEACHER">Independent Teacher / Tutor</option>
                     </select>
                 </div>
 
-                {joinType === 'CREATE' ? (
-                    <div>
-                        <label className="block text-sm font-semibold text-dusty-dark">Household / School Name</label>
-                        <input type="text" required placeholder="e.g. Cox Academy" value={householdName} onChange={(e) => setHouseholdName(e.target.value)} className="mt-1 block w-full px-3 py-2 border border-dusty-light/30 bg-ivory rounded-lg text-sm focus:ring-dusty-medium" />
-                    </div>
-                ) : (
-                    <div>
-                        <label className="block text-sm font-semibold text-dusty-dark">Enter Household Code (ID)</label>
-                        <input type="text" required placeholder="e.g. f81d4fae-7dec-11d0-..." value={householdCode} onChange={(e) => setHouseholdCode(e.target.value)} className="mt-1 block w-full px-3 py-2 border border-dusty-light/30 bg-ivory rounded-lg text-sm focus:ring-dusty-medium font-mono" />
+                {/* Dynamically show Household Options ONLY if they are a Parent! */}
+                {role === 'PARENT' && (
+                    <div className="space-y-4">
+                        <div>
+                            <label className="block text-sm font-semibold text-dusty-dark">Household Option</label>
+                            <select
+                                value={joinType}
+                                onChange={(e) => { setJoinType(e.target.value); setError(''); }}
+                                className="mt-1 block w-full px-3 py-2 border border-dusty-light/30 bg-ivory rounded-lg text-sm bg-white focus:ring-dusty-medium"
+                            >
+                                <option value="CREATE">Create a New Household / Academy</option>
+                                <option value="JOIN">Join an Existing Household / Academy</option>
+                            </select>
+                        </div>
+
+                        {joinType === 'CREATE' ? (
+                            <div>
+                                <label className="block text-sm font-semibold text-dusty-dark">Household / School Name</label>
+                                <input type="text" required placeholder="e.g. Cox Academy" value={householdName} onChange={(e) => setHouseholdName(e.target.value)} className="mt-1 block w-full px-3 py-2 border border-dusty-light/30 bg-ivory rounded-lg text-sm focus:ring-dusty-medium" />
+                            </div>
+                        ) : (
+                            <div>
+                                <label className="block text-sm font-semibold text-dusty-dark">Enter Household Code (ID)</label>
+                                <input type="text" required placeholder="e.g. f81d4fae-7dec-11d0-..." value={householdCode} onChange={(e) => setHouseholdCode(e.target.value)} className="mt-1 block w-full px-3 py-2 border border-dusty-light/30 bg-ivory rounded-lg text-sm focus:ring-dusty-medium font-mono" />
+                            </div>
+                        )}
                     </div>
                 )}
 
@@ -112,7 +131,7 @@ export default function SignupPage() {
                 </div>
 
                 <button type="submit" disabled={loading} className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-gradient-to-r from-dusty-medium to-peach-medium hover:from-dusty-dark hover:to-peach-dark rounded-lg shadow-md transition disabled:opacity-50">
-                    {loading ? 'Registering...' : joinType === 'CREATE' ? 'Create Academy' : 'Join Academy'}
+                    {loading ? 'Registering...' : 'Sign Up'}
                 </button>
             </form>
 
