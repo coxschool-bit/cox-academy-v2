@@ -23,22 +23,14 @@ export default function ParentPortal() {
     const [selectedStudentForPin, setSelectedStudentForPin] = useState(null);
     const [tempStudentPin, setTempStudentPin] = useState('');
 
-    // Form States
-    const [studentName, setStudentName] = useState('');
-    const [gradeLevel, setGradeLevel] = useState('Kindergarten');
-    const [className, setClassName] = useState('');
-    const [subject, setSubject] = useState('Math');
-    const [classColor, setClassColor] = useState('#6082b6');
-    const [startTime, setStartTime] = useState('');
-    const [endTime, setEndTime] = useState('');
-    const [selectedDays, setSelectedDays] = useState([]);
-    const [householdName, setHouseholdName] = useState('');
-    const [parentPin, setParentPin] = useState('');
+    // Form States (Compressed to save space)
+    const [studentName, setStudentName] = useState(''), [gradeLevel, setGradeLevel] = useState('Kindergarten'), [className, setClassName] = useState(''), [subject, setSubject] = useState('Math'), [classColor, setClassColor] = useState('#6082b6'), [startTime, setStartTime] = useState(''), [endTime, setEndTime] = useState(''), [selectedDays, setSelectedDays] = useState([]), [householdName, setHouseholdName] = useState(''), [parentPin, setParentPin] = useState('');
 
     const router = useRouter();
     const menuItems = ['Home', 'Students', 'Classes', 'Assignments', 'Gradebook', 'Attendance', 'Scheduler', 'Settings'];
     const grades = ['Kindergarten', ...Array.from({ length: 12 }, (_, i) => `${i + 1}th Grade`)];
-    const colors = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+    const colors = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const pickerColors = ['#6082b6', '#f8a488', '#df8a69', '#10B981', '#EC4899', '#F59E0B'];
 
     useEffect(() => {
         setIsUnlocked(sessionStorage.getItem('parent_unlocked') === 'true');
@@ -183,7 +175,7 @@ export default function ParentPortal() {
                 {activeMenu === 'Home' && (
                     <div className="bg-ivory-pure p-8 rounded-2xl border border-dusty-light/20 shadow-sm space-y-4">
                         <h3 className="text-xl font-bold text-dusty-dark font-serif">Parent Command Center</h3>
-                        <p className="text-gray-600 text-sm leading-relaxed font-sans font-semibold">Use the sidebar to configure your homeschool [1].</p>
+                        <p className="text-gray-600 text-sm leading-relaxed font-semibold">Use the sidebar to configure your homeschool [1].</p>
                     </div>
                 )}
 
@@ -276,10 +268,30 @@ export default function ParentPortal() {
                                             </div>
                                         </div>
                                         <div>
-                                            <label className="block text-sm font-semibold text-dusty-dark">Color</label>
-                                            <div className="flex items-center space-x-3 mt-1.5">
-                                                <input type="color" value={classColor} onChange={(e) => setClassColor(e.target.value)} className="w-12 h-10 border border-dusty-light/30 rounded-lg cursor-pointer bg-white" />
-                                                <span className="text-xs font-mono text-gray-500 uppercase">{classColor}</span>
+                                            <label className="block text-sm font-semibold text-dusty-dark">Subject Color</label>
+                                            <div className="flex items-center space-x-3 mt-2">
+
+                                                {/* 1. Quick-Select Preset Circles */}
+                                                {pickerColors.map(c => (
+                                                    <button
+                                                        type="button"
+                                                        key={c}
+                                                        onClick={() => setClassColor(c)}
+                                                        style={{ backgroundColor: c }}
+                                                        className={`w-8 h-8 rounded-full border-2 transition ${classColor === c ? 'border-dusty-dark scale-110' : 'border-transparent'}`}
+                                                    />
+                                                ))}
+
+                                                {/* 2. Custom Color Picker (Separator line + Picker) */}
+                                                <div className="flex items-center space-x-2 pl-2 border-l border-dusty-light/20">
+                                                    <input
+                                                        type="color"
+                                                        value={classColor}
+                                                        onChange={(e) => setClassColor(e.target.value)}
+                                                        className="w-10 h-8 border border-dusty-light/30 rounded-lg cursor-pointer bg-white"
+                                                    />
+                                                    <span className="text-xs font-mono text-gray-500 uppercase">{classColor}</span>
+                                                </div>
                                             </div>
                                         </div>
                                         <div className="flex space-x-3 pt-2">
@@ -331,10 +343,24 @@ export default function ParentPortal() {
 
                 {activeMenu === 'Settings' && (
                     <div className="max-w-md bg-ivory-pure p-6 rounded-2xl border border-dusty-light/20 shadow-sm space-y-6">
+                        <div className="space-y-2">
+                            <label className="block text-sm font-semibold text-dusty-dark">Household Code (For Joining Families)</label>
+                            <div className="flex space-x-2">
+                                <input type="text" readOnly value={user?.householdId || ''} className="flex-1 px-3 py-2 bg-ivory border border-dusty-light/20 rounded-lg text-xs font-mono text-gray-500 focus:outline-none" />
+                                <button type="button" onClick={() => { if (user?.householdId) { navigator.clipboard.writeText(user.householdId); alert('Code copied!'); } }} className="px-3 py-2 bg-dusty-medium hover:bg-dusty-dark text-white text-xs font-semibold rounded-lg transition">Copy</button>
+                            </div>
+                        </div>
                         <form onSubmit={handleUpdateSettings} className="space-y-4">
                             <div>
                                 <label className="block text-sm font-semibold text-dusty-dark">Academy Name</label>
                                 <input type="text" required value={householdName} onChange={(e) => setHouseholdName(e.target.value)} className="mt-1 block w-full px-3 py-2 border border-dusty-light/30 bg-ivory rounded-lg text-sm focus:ring-dusty-medium" />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-semibold text-dusty-dark">Subscription Plan</label>
+                                <div className="flex justify-between items-center mt-1 p-2 bg-ivory border border-dusty-light/10 rounded-lg">
+                                    <span className="text-sm font-semibold text-gray-500 uppercase">No-Cost Trial</span>
+                                    <button type="button" onClick={() => alert('Stripe Billing Coming Soon!')} className="px-3 py-1 bg-peach-medium hover:bg-peach-dark text-white text-xs font-bold rounded-lg transition">Upgrade</button>
+                                </div>
                             </div>
                             <div>
                                 <label className="block text-sm font-semibold text-dusty-dark">Change Portal PIN (4 Digits)</label>
@@ -363,15 +389,14 @@ export default function ParentPortal() {
                 </div>
             )}
 
-            {/* 🚀 Dynamic Student PIN Management Modal Overlay */}
             {selectedStudentForPin && (
                 <div className="fixed inset-0 bg-dusty-dark/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-                    <form onSubmit={handleUpdateStudentPin} className="bg-ivory-pure p-6 rounded-2xl border border-dusty-light/30 shadow-xl max-w-sm w-full text-center space-y-4 font-sans">
+                    <form onSubmit={handleUpdateStudentPin} className="bg-ivory-pure p-6 rounded-2xl border border-dusty-light/30 shadow-xl max-w-sm w-full text-center space-y-4">
                         <span className="text-4xl">🔐</span>
                         <h3 className="text-lg font-bold text-dusty-dark font-serif">Set PIN for {selectedStudentForPin.name}</h3>
-                        <p className="text-sm text-gray-500">Configure a 4-digit Student PIN for this child's portal.</p>
+                        <p className="text-sm text-gray-500">Configure a 4-digit Student PIN.</p>
                         <input type="password" maxLength={4} placeholder="••••" value={tempStudentPin} onChange={(e) => setTempStudentPin(e.target.value)} className="w-full text-center text-2xl tracking-widest px-3 py-2 border border-dusty-light/30 bg-ivory rounded-lg focus:ring-dusty-medium" />
-                        <p className="text-xs text-peach-dark font-semibold">Leave blank to completely disable this student's PIN.</p>
+                        <p className="text-xs text-peach-dark font-semibold">Leave blank to disable PIN.</p>
                         <div className="flex space-x-3">
                             <button type="button" onClick={() => setSelectedStudentForPin(null)} className="w-1/2 py-2.5 border border-peach-medium hover:bg-peach-light text-peach-dark text-sm font-semibold rounded-lg transition">Cancel</button>
                             <button type="submit" className="w-1/2 py-2.5 bg-dusty-medium hover:bg-dusty-dark text-white text-sm font-semibold rounded-lg transition">Save PIN</button>
