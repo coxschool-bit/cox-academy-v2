@@ -21,6 +21,11 @@ export const metadata = {
   description: 'A beautiful, secure homeschool tracking platform.',
 };
 
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+};
+
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${sourceSans.variable} ${libreBaskerville.variable}`}>

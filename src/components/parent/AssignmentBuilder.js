@@ -56,8 +56,8 @@ export default function AssignmentBuilder({ classes, householdId, onSave, onClos
                 title, classId: classId || classes[0]?.id, dueDate, type, questions, mediaUrl, householdId,
                 createdAt: new Date().toISOString()
             };
-            await addDoc(collection(db, 'assignments'), assignmentData);
-            onSave(assignmentData);
+            const docRef = await addDoc(collection(db, 'assignments'), assignmentData);
+            onSave({ id: docRef.id, ...assignmentData });
         } catch (err) {
             console.error(err);
         } finally {

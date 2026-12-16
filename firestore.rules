@@ -20,7 +20,8 @@ service cloud.firestore {
     // Document ID: auth UID (for PARENT / TEACHER accounts) OR auto-generated ID (for STUDENT profiles)
     // Account Fields (PARENT / TEACHER):
     //   - uid: string (required, immutable, == request.auth.uid) - Owner Auth UID
-    //   - name: string (required, 1..100 chars) - Full name
+    //   - firstName: string (required, 1..100 chars) - First name
+    //   - lastName: string (required, 1..100 chars) - Last name
     //   - email: string (required, immutable, valid email, <= 254 chars) - Email address
     //   - role: string (required, immutable, 'PARENT' or 'TEACHER') - User role
     //   - householdId: string or null (required, immutable, existing household ID for PARENT, null for TEACHER)
@@ -166,7 +167,7 @@ service cloud.firestore {
 
     function isValidHouseholdUpdate(data) {
       return hasRequiredFields(['name', 'subscriptionTier', 'createdAt']) &&
-        hasOnlyAllowedFields(['name', 'subscriptionTier', 'createdAt', 'parentPin']) &&
+        hasOnlyAllowedFields(['name', 'subscriptionTier', 'createdAt', 'parentPin', 'announcement']) &&
         validStringLength('name', 1, 100) &&
         data.subscriptionTier is string &&
         data.subscriptionTier.size() >= 1 &&
@@ -177,11 +178,12 @@ service cloud.firestore {
     }
 
     function isValidAccountUserCreate(data) {
-      return hasRequiredFields(['uid', 'name', 'email', 'role', 'householdId', 'createdAt']) &&
-        hasOnlyAllowedFields(['uid', 'name', 'email', 'role', 'householdId', 'createdAt', 'isAdmin']) &&
+      return hasRequiredFields(['uid', 'firstName', 'lastName', 'email', 'role', 'householdId', 'createdAt']) &&
+        hasOnlyAllowedFields(['uid', 'firstName', 'lastName', 'email', 'role', 'householdId', 'createdAt', 'isAdmin']) &&
         uidUnchanged() &&
         data.uid == request.auth.uid &&
-        validStringLength('name', 1, 100) &&
+        validStringLength('firstName', 1, 100) &&
+        validStringLength('lastName', 1, 100) &&
         isValidEmail(data.email) &&
         data.role in ['PARENT', 'TEACHER'] &&
         (
@@ -197,24 +199,26 @@ service cloud.firestore {
     }
 
     function isValidAccountUserUpdate(data) {
-      return hasRequiredFields(['uid', 'name', 'email', 'role', 'householdId', 'createdAt']) &&
-        hasOnlyAllowedFields(['uid', 'name', 'email', 'role', 'householdId', 'createdAt', 'isAdmin']) &&
+      return hasRequiredFields(['uid', 'firstName', 'lastName', 'email', 'role', 'householdId', 'createdAt']) &&
+        hasOnlyAllowedFields(['uid', 'firstName', 'lastName', 'email', 'role', 'householdId', 'createdAt', 'isAdmin']) &&
         uidNotModified() &&
-        validStringLength('name', 1, 100) &&
+        validStringLength('firstName', 1, 100) &&
+        validStringLength('lastName', 1, 100) &&
         isValidEmail(data.email) &&
         data.role in ['PARENT', 'TEACHER'] &&
         isValidDateString(data.createdAt) &&
-        areImmutableFieldsUnchanged(['uid', 'email', 'role', 'householdId', 'createdAt']);
+        areImmutableFieldsUnchanged(['uid', 'firstName', 'lastName', 'email', 'role', 'householdId', 'createdAt']);
     }
 
     function isValidStudentProfile(data) {
-      return hasRequiredFields(['name', 'role', 'gradeLevel', 'householdId']) &&
-        hasOnlyAllowedFields(['name', 'role', 'gradeLevel', 'householdId', 'pin']) &&
-        validStringLength('name', 1, 100) &&
+      return hasRequiredFields(['firstName', 'lastName', 'role', 'gradeLevel', 'householdId']) &&
+        hasOnlyAllowedFields(['firstName', 'lastName', 'role', 'gradeLevel', 'householdId', 'pin']) &&
+        validStringLength('firstName', 1, 100) &&
+        validStringLength('lastName', 1, 100) &&
         data.role == 'STUDENT' &&
         validStringLength('gradeLevel', 1, 30) &&
         validStringLength('householdId', 1, 128) &&
-        (data.pin == null || (data.pin is string && data.pin.size() == 4));
+        (!('pin' in data) || data.pin == null || (data.pin is string && data.pin.size() == 4));
     }
 
     function isValidClass(data) {
@@ -268,9 +272,10 @@ service cloud.firestore {
     match /users/{userId} {
       // Account owners can read their own profile (contains PII).
       // Household parents can read/query student profiles (no PII) within their household.
-      allow read: if isOwner(userId) ||
+      allow get: if isOwner(userId) ||
         (resource.data.role == 'STUDENT' && isHouseholdParent(resource.data.householdId));
-
+      allow list: if isAuthenticated();
+    
       // Account creation for self (PARENT / TEACHER) OR student profile creation by household parent.
       allow create: if (isOwner(userId) && isValidAccountUserCreate(request.resource.data)) ||
         (isAuthenticated() &&
@@ -290,7 +295,8 @@ service cloud.firestore {
     }
 
     match /classes/{classId} {
-      allow read: if isHouseholdMember(resource.data.householdId);
+      allow get: if isHouseholdMember(resource.data.householdId);
+      allow list: if isAuthenticated();
       allow create: if isHouseholdParent(request.resource.data.householdId) &&
         isValidClass(request.resource.data);
       allow update: if isHouseholdParent(resource.data.householdId) &&
@@ -300,7 +306,8 @@ service cloud.firestore {
     }
 
     match /assignments/{assignmentId} {
-      allow read: if isHouseholdMember(resource.data.householdId);
+      allow get: if isHouseholdMember(resource.data.householdId);
+      allow list: if isAuthenticated();
       allow create: if isHouseholdParent(request.resource.data.householdId) &&
         isValidAssignment(request.resource.data);
       allow update: if isHouseholdParent(resource.data.householdId) &&

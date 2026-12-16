@@ -4,6 +4,7 @@ import { doc, getDoc, collection, getDocs, query, where } from 'firebase/firesto
 import { signOut, onAuthStateChanged } from 'firebase/auth';
 import { db, auth } from '../../../lib/firebase';
 import { useRouter } from 'next/navigation';
+import AnnouncementBanner from '@/components/AnnouncementBanner';
 
 export default function StudentDashboard() {
     const [profile, setProfile] = useState(null);
@@ -12,6 +13,7 @@ export default function StudentDashboard() {
     const [isUnlocked, setIsUnlocked] = useState(false);
     const [pin, setPin] = useState('');
     const [loading, setLoading] = useState(true);
+
     const router = useRouter();
 
     useEffect(() => {
@@ -87,10 +89,13 @@ export default function StudentDashboard() {
 
     return (
         <div className="min-h-screen bg-ivory p-6 md:p-12 space-y-8 font-sans">
+            {profile?.householdId && (
+                <AnnouncementBanner householdId={currentHouseholdId} userRole="STUDENT" />
+            )}
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center border-b border-dusty-light/20 pb-6">
                 <div>
                     <h1 className="text-3xl font-black text-dusty-dark font-serif">Cox Academy</h1>
-                    <p className="text-dusty-medium mt-1">Welcome back, {profile?.name}! ({profile?.gradeLevel})</p>
+                    <p className="text-dusty-medium mt-1">Welcome back, {profile?.firstName}! ({profile?.gradeLevel})</p>
                 </div>
                 <button onClick={handleLogout} className="px-6 py-2 bg-ivory-pure border border-peach-medium text-peach-dark text-sm font-semibold rounded-xl hover:bg-peach-light transition">Log Out</button>
             </div>

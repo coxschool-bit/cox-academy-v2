@@ -1,5 +1,6 @@
 @import "tailwindcss";
 
+/* 1. Custom Theme Configuration */
 @theme {
   /* Map Tailwind utilities to Next.js font variables */
   --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
@@ -18,4 +19,26 @@
   /* Ivory Shades */
   --color-ivory: #f9f6ee;
   --color-ivory-pure: #fffff0;
+}
+
+/* 2. Your Custom Classes and Responsive Media Queries */
+body {
+  background-color: var(--color-ivory);
+}
+
+.hero-banner {
+  background-color: var(--color-dusty-light);
+  font-size: 1.2rem;
+  padding: 16px;
+}
+
+/* Responsive media query */
+@media (min-width: 1024px) {
+  .hero-banner {
+    font-size: 2.5rem;
+    padding: 48px;
+    max-width: 1200px;
+    margin: 0 auto;
+    background-color: var(--color-dusty-medium);
+  }
 }

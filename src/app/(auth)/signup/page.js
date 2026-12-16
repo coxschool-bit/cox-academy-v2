@@ -7,7 +7,8 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
 export default function SignupPage() {
-    const [name, setName] = useState('');
+    const [firstName, setFirstName] = useState('');
+    const [lastName, setLastName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [role, setRole] = useState('PARENT'); // "PARENT" or "TEACHER"
@@ -23,6 +24,7 @@ export default function SignupPage() {
         setLoading(true);
         setError('');
         try {
+            const timestamp = new Date().toISOString();
             // 📍 1. Register User in Auth FIRST (this instantly logs them in!)
             const userCredential = await createUserWithEmailAndPassword(auth, email, password);
             const user = userCredential.user;
@@ -48,13 +50,16 @@ export default function SignupPage() {
             }
 
             // 3. Create profile document (saves custom Parent or Teacher role!)
-            await setDoc(doc(db, 'users', user.uid), {
+            const userRef = doc(db, 'users', user.uid);
+
+            await setDoc(userRef, {
                 uid: user.uid,
-                name,
-                email,
-                role, // Dynamically saves "PARENT" or "TEACHER"!
-                householdId, // Linked for parents, null for teachers
-                createdAt: new Date().toISOString()
+                firstName: firstName.trim(),
+                lastName: lastName.trim(),
+                email: email,
+                role: role, // Dynamically saves "PARENT" or "TEACHER"!
+                householdId: householdId, // Linked for parents, null for teachers
+                createdAt: timestamp
             });
 
             router.push('/dashboard');
@@ -118,8 +123,12 @@ export default function SignupPage() {
                 )}
 
                 <div>
-                    <label className="block text-sm font-semibold text-dusty-dark">Full Name</label>
-                    <input type="text" required value={name} onChange={(e) => setName(e.target.value)} className="mt-1 block w-full px-3 py-2 border border-dusty-light/30 bg-ivory rounded-lg text-sm focus:ring-dusty-medium" />
+                    <label className="block text-sm font-semibold text-dusty-dark">First Name</label>
+                    <input type="text" required value={firstName} onChange={(e) => setFirstName(e.target.value)} className="mt-1 block w-full px-3 py-2 border border-dusty-light/30 bg-ivory rounded-lg text-sm focus:ring-dusty-medium" />
+                </div>
+                <div>
+                    <label className="block text-sm font-semibold text-dusty-dark">Last Name</label>
+                    <input type="text" required value={lastName} onChange={(e) => setLastName(e.target.value)} className="mt-1 block w-full px-3 py-2 border border-dusty-light/30 bg-ivory rounded-lg text-sm focus:ring-dusty-medium" />
                 </div>
                 <div>
                     <label className="block text-sm font-semibold text-dusty-dark">Email Address</label>
